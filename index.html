@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>音楽理論クイズ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #12100e;
+    --panel: #1c1916;
+    --panel-border: #34302a;
+    --text: #f2ede4;
+    --text-dim: #8f887c;
+    --accent: #e0a458;
+    --accent-dim: #8a6a3a;
+    --good: #6ea86a;
+    --good-bg: #1d2a1c;
+    --bad: #c25b4f;
+    --bad-bg: #2b1c19;
+    --mono: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .app { width: 100%; max-width: 560px; }
+
+  .cat-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .cat-btn {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 11px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: #161311;
+    color: var(--text-dim);
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .cat-btn:hover { border-color: var(--accent-dim); }
+  .cat-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1208;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    flex: 1 1 22%;
+    font-size: 12.5px;
+    padding: 10px 4px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: #1c1916;
+    color: var(--text-dim);
+    cursor: pointer;
+    line-height: 1.3;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .tab-btn:hover { border-color: var(--accent-dim); }
+  .tab-btn.active {
+    background: #241c10;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+  .title {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+  .stats {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    display: flex;
+    gap: 16px;
+  }
+  .stats span b { color: var(--text); font-weight: 600; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 40px 32px;
+    text-align: center;
+  }
+
+  .prompt-label {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .prompt {
+    font-family: var(--mono);
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 6px;
+    color: var(--text);
+    word-break: keep-all;
+  }
+  .prompt .accent { color: var(--accent); }
+
+  .prompt-sub {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+    font-family: var(--mono);
+    min-height: 16px;
+  }
+
+  /* ---- 選択式(4択)UI ---- */
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .choices.wide { grid-template-columns: repeat(2, 1fr); }
+  .choice-btn {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: #241f1a;
+    color: var(--text);
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent-dim); }
+  .choice-btn:active:not(:disabled) { transform: scale(0.96); }
+  .choice-btn:disabled { cursor: default; }
+  .choice-btn.correct {
+    background: var(--good-bg);
+    border-color: var(--good);
+    color: var(--good);
+  }
+  .choice-btn.wrong {
+    background: var(--bad-bg);
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+
+  /* ---- 鍵盤UI ---- */
+  .piano-wrap {
+    position: relative;
+    width: 336px;
+    height: 150px;
+    margin: 0 auto 20px;
+  }
+  .key {
+    position: absolute;
+    border: 1px solid var(--panel-border);
+    border-radius: 0 0 5px 5px;
+    cursor: pointer;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .key.white {
+    width: 46px;
+    height: 148px;
+    background: #e9e4da;
+    color: #55504a;
+    z-index: 1;
+  }
+  .key.white:hover { background: #d8d2c6; }
+  .key.black {
+    width: 30px;
+    height: 92px;
+    background: #100e0c;
+    color: #8f887c;
+    z-index: 2;
+    border-color: #000;
+  }
+  .key.black:hover { background: #221e1a; }
+
+  .key.white.selected { background: var(--accent); color: #2c1f0f; border-color: var(--accent-dim); }
+  .key.black.selected { background: var(--accent-dim); color: #f2ede4; border-color: var(--accent); }
+
+  .key.correct { background: var(--good) !important; color: #0d1a0c !important; border-color: var(--good) !important; }
+  .key.missed { background: var(--bad-bg) !important; color: var(--bad) !important; border: 2px dashed var(--bad) !important; }
+  .key.wrong { background: var(--bad) !important; color: #2b0d0a !important; border-color: var(--bad) !important; }
+
+  .key.hl-root { background: var(--accent) !important; color: #2c1f0f !important; border-color: var(--accent-dim) !important; }
+  .key.hl-target { background: var(--good) !important; color: #0d1a0c !important; border-color: var(--good) !important; }
+
+  #refPiano .piano-wrap { margin-bottom: 24px; pointer-events: none; }
+  #refPiano { overflow-x: auto; }
+
+  #audioControls {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .audio-btn {
+    font-size: 13px;
+    padding: 9px 16px;
+    border-radius: 20px;
+    border: 1px solid var(--accent-dim);
+    background: rgba(224,164,88,0.08);
+    color: var(--accent);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .audio-btn:hover { background: rgba(224,164,88,0.16); }
+  .audio-btn:active { transform: scale(0.97); }
+
+  .decide-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 8px;
+    border: 1px solid var(--accent);
+    background: rgba(224,164,88,0.1);
+    color: var(--accent);
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  .decide-btn:hover { background: rgba(224,164,88,0.18); }
+  .decide-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .feedback {
+    min-height: 22px;
+    font-size: 14px;
+    margin-bottom: 20px;
+    color: var(--text-dim);
+  }
+  .feedback.good { color: var(--good); }
+  .feedback.bad { color: var(--bad); }
+
+  .next-btn {
+    width: 100%;
+    padding: 13px;
+    border-radius: 8px;
+    border: 1px solid var(--accent-dim);
+    background: transparent;
+    color: var(--accent);
+    font-size: 14px;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    visibility: hidden;
+  }
+  .next-btn.show { visibility: visible; }
+  .next-btn:hover { background: rgba(224,164,88,0.08); }
+
+  .settings {
+    margin-top: 18px;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .settings label {
+    font-size: 12px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--panel-border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .settings input { accent-color: var(--accent); }
+  .settings-divider { width: 100%; height: 2px; }
+
+  @media (max-width: 460px) {
+    .prompt { font-size: 26px; }
+    .card { padding: 28px 16px; }
+    .choices { grid-template-columns: repeat(2, 1fr); }
+    .tab-btn { font-size: 10px; padding: 8px 2px; flex-basis: 45%; }
+    .piano-wrap { transform: scale(0.86); transform-origin: top center; margin-bottom: 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="cat-tabs" id="categoryTabs"></div>
+  <div class="tabs" id="tabs"></div>
+
+  <div class="top-row">
+    <div class="title" id="modeTitle">音程クイズ</div>
+    <div class="stats">
+      <span>正解 <b id="score">0</b></span>
+      <span>連続 <b id="streak">0</b></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="prompt-label" id="promptLabel"></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="prompt-sub" id="promptSub"></div>
+
+    <div id="audioControls"></div>
+
+    <div id="refPiano"></div>
+
+    <div id="answerArea"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn">次の問題 →</button>
+  </div>
+
+  <div class="settings" id="settings"></div>
+</div>
+
+<script>
+/* ===================== 共通データ ===================== */
+const NOTES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const WHITE_SEMIS = [0,2,4,5,7,9,11]; // C D E F G A B
+const BLACK_SEMIS = [1,3,6,8,10];     // C# D# F# G# A#
+const KEY_W = 48; // 白鍵の描画幅(オフセット計算用)
+
+// 度数: [日本語名, 略記, 半音数]
+const INTERVALS = [
+  ["完全一度", "P1", 0],
+  ["短二度",   "m2", 1],
+  ["長二度",   "M2", 2],
+  ["短三度",   "m3", 3],
+  ["長三度",   "M3", 4],
+  ["完全四度", "P4", 5],
+  ["増四度/減五度", "TT", 6],
+  ["完全五度", "P5", 7],
+  ["短六度",   "m6", 8],
+  ["長六度",   "M6", 9],
+  ["短七度",   "m7", 10],
+  ["長七度",   "M7", 11],
+  ["完全八度", "P8", 12],
+];
+
+// コード種類: [サフィックス, 表示名, 度数構成(半音)]
+const CHORD_TYPES = [
+  { suffix: "",     name: "メジャートライアド",   semis: [0,4,7] },
+  { suffix: "m",    name: "マイナートライアド",   semis: [0,3,7] },
+  { suffix: "dim",  name: "ディミニッシュ",       semis: [0,3,6] },
+  { suffix: "aug",  name: "オーグメント",         semis: [0,4,8] },
+  { suffix: "sus2", name: "サスペンデッド2nd",    semis: [0,2,7] },
+  { suffix: "sus4", name: "サスペンデッド4th",    semis: [0,5,7] },
+  { suffix: "maj7", name: "メジャー7th",          semis: [0,4,7,11] },
+  { suffix: "m7",   name: "マイナー7th",          semis: [0,3,7,10] },
+  { suffix: "7",    name: "ドミナント7th",        semis: [0,4,7,10] },
+  { suffix: "m7♭5", name: "マイナー7thフラット5", semis: [0,3,6,10] },
+  { suffix: "dim7", name: "ディミニッシュ7th",    semis: [0,3,6,9] },
+];
+const CHORD_INTERVAL_ABBR = {
+  0: "R", 1: "m2", 2: "M2", 3: "m3", 4: "M3", 5: "P4",
+  6: "TT", 7: "P5", 8: "m6", 9: "M6", 10: "m7", 11: "M7", 12: "P8",
+};
+
+function randInt(n) { return Math.floor(Math.random() * n); }
+function pickFromSet(set) {
+  const pool = Array.from(set);
+  return pool[randInt(pool.length)];
+}
+function shuffled(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* ===================== モード定義 ===================== */
+
+const modeIntervalNote = {
+  id: "interval_note",
+  title: "音程(ルート音→答えの音)",
+  score: 0, streak: 0,
+  showPiano: true,
+  enabledIntervals: new Set(INTERVALS.map((_, i) => i)),
+  buildSettings(container) {
+    addBooleanToggle(container, this, 'showPiano', '鍵盤を表示');
+    addDivider(container);
+    INTERVALS.forEach((iv, i) => addCheckbox(container, this.enabledIntervals, i, iv[1]));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const intervalIdx = pickFromSet(this.enabledIntervals);
+    const semitones = INTERVALS[intervalIdx][2];
+    const answerIdx = (rootIdx + semitones) % 12;
+    const correctValue = NOTES[answerIdx];
+
+    const choiceSet = new Set([answerIdx]);
+    while (choiceSet.size < 4) choiceSet.add(randInt(12));
+    const choices = Array.from(choiceSet).map(i => NOTES[i]);
+
+    return {
+      kind: "choice",
+      promptLabel: "この音の答えを選んでください",
+      promptHTML: `<span class="accent">${NOTES[rootIdx]}</span>の${INTERVALS[intervalIdx][0]}`,
+      promptSub: `${INTERVALS[intervalIdx][1]} / +${semitones} semitones`,
+      choices, correctValue,
+      pianoRoot: NOTES[rootIdx], pianoTarget: correctValue, pianoRevealTarget: false,
+      answerViaPiano: true,
+    };
+  },
+};
+
+const modeNoteInterval = {
+  id: "note_interval",
+  title: "音程(2音間の半音数)",
+  score: 0, streak: 0,
+  showPiano: true,
+  twoOctave: true,
+  enabledAnswerTypes: new Set(["semitone", "abbr", "name"]),
+  buildSettings(container) {
+    addBooleanToggle(container, this, 'showPiano', '鍵盤を表示');
+    addBooleanToggle(container, this, 'twoOctave', '2オクターブ表示');
+    addDivider(container);
+    const labels = { semitone: "半音数で回答", abbr: "省略形で回答", name: "度数で回答" };
+    Object.keys(labels).forEach(t => addCheckbox(container, this.enabledAnswerTypes, t, labels[t]));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const semitone = randInt(11) + 1; // 1〜11(ユニゾン・オクターブの曖昧さを避ける)
+    const targetIdx = (rootIdx + semitone) % 12;
+    const intervalRow = INTERVALS.find(iv => iv[2] === semitone);
+    const answerType = pickFromSet(this.enabledAnswerTypes);
+
+    const promptHTML = `<span class="accent">${NOTES[rootIdx]}</span>から<span class="accent">${NOTES[targetIdx]}</span>`;
+    const pianoData = {
+      pianoRoot: NOTES[rootIdx], pianoTarget: NOTES[targetIdx], pianoRevealTarget: true,
+      pianoRootIdx: rootIdx, pianoIntervalSemi: semitone,
+    };
+
+    if (answerType === "semitone") {
+      const correctValue = String(semitone);
+      const choiceSet = new Set([semitone]);
+      while (choiceSet.size < 4) choiceSet.add(randInt(13));
+      const choices = Array.from(choiceSet).map(String);
+      return {
+        kind: "choice",
+        promptLabel: "半音数はいくつ？",
+        promptHTML, promptSub: "",
+        choices, correctValue,
+        ...pianoData,
+      };
+    } else if (answerType === "abbr") {
+      const correctValue = intervalRow[1];
+      const idxSet = new Set([INTERVALS.indexOf(intervalRow)]);
+      while (idxSet.size < 4) idxSet.add(randInt(INTERVALS.length));
+      const choices = Array.from(idxSet).map(i => INTERVALS[i][1]);
+      return {
+        kind: "choice",
+        promptLabel: "度数の省略形は？",
+        promptHTML, promptSub: "",
+        choices, correctValue,
+        ...pianoData,
+      };
+    } else {
+      const correctValue = intervalRow[0];
+      const idxSet = new Set([INTERVALS.indexOf(intervalRow)]);
+      while (idxSet.size < 4) idxSet.add(randInt(INTERVALS.length));
+      const choices = Array.from(idxSet).map(i => INTERVALS[i][0]);
+      return {
+        kind: "choice",
+        promptLabel: "度数の名前は？",
+        promptHTML, promptSub: "",
+        choices, correctValue, wide: true,
+        ...pianoData,
+      };
+    }
+  },
+};
+
+const modeDegreeSemitone = {
+  id: "degree_semitone",
+  title: "度数・半音数",
+  score: 0, streak: 0,
+  enabledIntervals: new Set(INTERVALS.map((_, i) => i)),
+  enabledQTypes: new Set(["name_to_semitone", "semitone_to_name", "abbr_to_semitone"]),
+  buildSettings(container) {
+    const qLabels = { name_to_semitone: "度数→半音数", semitone_to_name: "半音数→度数", abbr_to_semitone: "略記→半音数" };
+    Object.keys(qLabels).forEach(t => addCheckbox(container, this.enabledQTypes, t, qLabels[t]));
+    addDivider(container);
+    INTERVALS.forEach((iv, i) => addCheckbox(container, this.enabledIntervals, i, iv[1]));
+  },
+  newQuestion() {
+    const idx = pickFromSet(this.enabledIntervals);
+    const type = pickFromSet(this.enabledQTypes);
+    const [name, abbr, semitone] = INTERVALS[idx];
+
+    if (type === "name_to_semitone" || type === "abbr_to_semitone") {
+      const correctValue = String(semitone);
+      const choiceSet = new Set([semitone]);
+      while (choiceSet.size < 4) choiceSet.add(randInt(13));
+      const choices = Array.from(choiceSet).map(String);
+      return {
+        kind: "choice",
+        promptLabel: "半音数はいくつ？",
+        promptHTML: type === "name_to_semitone" ? name : abbr,
+        promptSub: "",
+        choices, correctValue,
+      };
+    } else {
+      const correctValue = name;
+      const choiceSet = new Set([idx]);
+      while (choiceSet.size < 4) choiceSet.add(randInt(INTERVALS.length));
+      const choices = Array.from(choiceSet).map(i => INTERVALS[i][0]);
+      return {
+        kind: "choice",
+        promptLabel: "度数の名前は？",
+        promptHTML: `${semitone} 半音`,
+        promptSub: "",
+        choices, correctValue, wide: true,
+      };
+    }
+  },
+};
+
+const modeChordNotes = {
+  id: "chord_notes",
+  title: "コード構成音",
+  score: 0, streak: 0,
+  twoOctave: true,
+  enabledTypes: new Set(CHORD_TYPES.map((_, i) => i)),
+  enabledQTypes: new Set(["chord_to_notes", "notes_to_chord"]),
+  buildSettings(container) {
+    addBooleanToggle(container, this, 'twoOctave', '鍵盤を2オクターブ表示');
+    addDivider(container);
+    const qLabels = { chord_to_notes: "コード→構成音(鍵盤)", notes_to_chord: "構成音→コード" };
+    Object.keys(qLabels).forEach(t => addCheckbox(container, this.enabledQTypes, t, qLabels[t]));
+    addDivider(container);
+    CHORD_TYPES.forEach((ct, i) => addCheckbox(container, this.enabledTypes, i, "X" + ct.suffix));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const typeIdx = pickFromSet(this.enabledTypes);
+    const notesOf = (r, semis) => semis.map(s => NOTES[(r + s) % 12]);
+    const chordLabel = (r, t) => NOTES[r] + CHORD_TYPES[t].suffix;
+    const correctNotes = notesOf(rootIdx, CHORD_TYPES[typeIdx].semis);
+    const qType = pickFromSet(this.enabledQTypes);
+
+    if (qType === "chord_to_notes") {
+      return {
+        kind: "piano",
+        promptLabel: "構成音を鍵盤から選んで「決定」を押してください",
+        promptHTML: chordLabel(rootIdx, typeIdx),
+        promptSub: "",
+        correctNotes, // 配列(音名の重複なし)
+      };
+    } else {
+      const correctValue = chordLabel(rootIdx, typeIdx);
+      const decoySet = new Set([correctValue]);
+      const decoyDisplay = [correctValue];
+      let guard = 0;
+      while (decoyDisplay.length < 4 && guard < 200) {
+        guard++;
+        const dType = pickFromSet(this.enabledTypes);
+        const label = chordLabel(rootIdx, dType);
+        const dNotes = notesOf(rootIdx, CHORD_TYPES[dType].semis).join(", ");
+        if (!decoySet.has(label) && dNotes !== correctNotes.join(", ")) {
+          decoySet.add(label); decoyDisplay.push(label);
+        }
+      }
+      return {
+        kind: "choice",
+        promptLabel: "コード名は？",
+        promptHTML: correctNotes.join(", "),
+        promptSub: "",
+        choices: decoyDisplay, correctValue, wide: true,
+      };
+    }
+  },
+};
+
+const modeChordEar = {
+  id: "chord_ear",
+  title: "コード構成音(イヤートレーニング)",
+  score: 0, streak: 0,
+  enableAudio: true,
+  twoOctave: true,
+  enabledTypes: new Set(CHORD_TYPES.map((_, i) => i)),
+  enabledAnswerModes: new Set(["piano", "choice"]),
+  buildSettings(container) {
+    addBooleanToggle(container, this, 'twoOctave', '鍵盤を2オクターブ表示');
+    addDivider(container);
+    const labels = { piano: "鍵盤で回答", choice: "4択で回答" };
+    Object.keys(labels).forEach(k => addCheckbox(container, this.enabledAnswerModes, k, labels[k]));
+    addDivider(container);
+    CHORD_TYPES.forEach((ct, i) => addCheckbox(container, this.enabledTypes, i, "X" + ct.suffix));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const typeIdx = pickFromSet(this.enabledTypes);
+    const ct = CHORD_TYPES[typeIdx];
+    const correctNotes = ct.semis.map(s => NOTES[(rootIdx + s) % 12]);
+    const answerMode = pickFromSet(this.enabledAnswerModes);
+
+    if (answerMode === "piano") {
+      return {
+        kind: "piano",
+        promptLabel: "音を聴いて構成音を鍵盤で選び、「決定」を押してください",
+        promptHTML: `🎧`,
+        promptSub: "",
+        correctNotes,
+        audioNotes: correctNotes,
+      };
+    } else {
+      const correctValue = correctNotes.join(", ");
+      const decoySet = new Set([correctValue]);
+      const decoyDisplay = [correctValue];
+      let guard = 0;
+      while (decoyDisplay.length < 4 && guard < 200) {
+        guard++;
+        const dType = pickFromSet(this.enabledTypes);
+        const dNotes = CHORD_TYPES[dType].semis.map(s => NOTES[(rootIdx + s) % 12]).join(", ");
+        if (!decoySet.has(dNotes)) { decoySet.add(dNotes); decoyDisplay.push(dNotes); }
+      }
+      return {
+        kind: "choice",
+        promptLabel: "音を聴いて構成音を選んでください",
+        promptHTML: `🎧`,
+        promptSub: "",
+        choices: decoyDisplay, correctValue, wide: true,
+        audioNotes: correctNotes,
+      };
+    }
+  },
+};
+
+const modeEarInterval = {
+  id: "ear_interval",
+  title: "音程聴音(鍵盤回答)",
+  score: 0, streak: 0,
+  showPiano: true, // このモードは常に鍵盤回答(トグルなし)
+  enableAudio: true,
+  enabledIntervals: new Set(INTERVALS.map((_, i) => i)),
+  buildSettings(container) {
+    const note = document.createElement('div');
+    note.style.fontSize = '12px';
+    note.style.color = 'var(--text-dim)';
+    note.style.width = '100%';
+    note.textContent = "回答は常に鍵盤方式です";
+    container.appendChild(note);
+    addDivider(container);
+    INTERVALS.forEach((iv, i) => addCheckbox(container, this.enabledIntervals, i, iv[1]));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const intervalIdx = pickFromSet(this.enabledIntervals);
+    const semitones = INTERVALS[intervalIdx][2];
+    const answerIdx = (rootIdx + semitones) % 12;
+    const correctValue = NOTES[answerIdx];
+
+    return {
+      kind: "choice",
+      promptLabel: "2音を聴いて、2音目と同じ鍵盤を押してください",
+      promptHTML: `🎧`,
+      promptSub: "",
+      correctValue,
+      pianoRoot: NOTES[rootIdx], pianoTarget: correctValue, pianoRevealTarget: false,
+      answerViaPiano: true,
+    };
+  },
+};
+
+const modeChordFormula = {
+  id: "chord_formula",
+  title: "コード度数構成",
+  score: 0, streak: 0,
+  enabledTypes: new Set(CHORD_TYPES.map((_, i) => i)),
+  enabledQTypes: new Set(["chord_to_formula", "formula_to_chord"]),
+  buildSettings(container) {
+    const qLabels = { chord_to_formula: "コード→度数構成", formula_to_chord: "度数構成→コード" };
+    Object.keys(qLabels).forEach(t => addCheckbox(container, this.enabledQTypes, t, qLabels[t]));
+    addDivider(container);
+    CHORD_TYPES.forEach((ct, i) => addCheckbox(container, this.enabledTypes, i, "X" + ct.suffix));
+  },
+  newQuestion() {
+    const typeIdx = pickFromSet(this.enabledTypes);
+    const ct = CHORD_TYPES[typeIdx];
+    const formulaOf = c => c.semis.map(s => CHORD_INTERVAL_ABBR[s]).join(" - ");
+    const displayName = c => `${c.name} (${c.suffix || "maj"})`;
+    const qType = pickFromSet(this.enabledQTypes);
+
+    if (qType === "chord_to_formula") {
+      const correctValue = formulaOf(ct);
+      const decoySet = new Set([correctValue]);
+      const decoyDisplay = [correctValue];
+      let guard = 0;
+      while (decoyDisplay.length < 4 && guard < 200) {
+        guard++;
+        const dIdx = pickFromSet(this.enabledTypes);
+        const dKey = formulaOf(CHORD_TYPES[dIdx]);
+        if (!decoySet.has(dKey)) { decoySet.add(dKey); decoyDisplay.push(dKey); }
+      }
+      return {
+        kind: "choice",
+        promptLabel: "度数構成は？",
+        promptHTML: displayName(ct),
+        promptSub: "",
+        choices: decoyDisplay, correctValue, wide: true,
+      };
+    } else {
+      const correctValue = displayName(ct);
+      const decoySet = new Set([correctValue]);
+      const decoyDisplay = [correctValue];
+      let guard = 0;
+      while (decoyDisplay.length < 4 && guard < 200) {
+        guard++;
+        const dIdx = pickFromSet(this.enabledTypes);
+        const dName = displayName(CHORD_TYPES[dIdx]);
+        const dFormula = formulaOf(CHORD_TYPES[dIdx]);
+        if (!decoySet.has(dName) && dFormula !== formulaOf(ct)) {
+          decoySet.add(dName); decoyDisplay.push(dName);
+        }
+      }
+      return {
+        kind: "choice",
+        promptLabel: "コード名は？",
+        promptHTML: formulaOf(ct),
+        promptSub: "",
+        choices: decoyDisplay, correctValue, wide: true,
+      };
+    }
+  },
+};
+
+const modeTensionNote = {
+  id: "tension_note",
+  title: "テンションノート判定",
+  score: 0, streak: 0,
+  // コードタイプごとに実用的なテンション候補を定義: [表示ラベル, 略記, ルートからの半音]
+  CHORD_TENSIONS: {
+    maj7: [["9th", "9", 2], ["#11th", "#11", 6], ["13th", "13", 9]],
+    m7:   [["9th", "9", 2], ["11th", "11", 5], ["13th", "13", 9]],
+    "7":  [["9th", "9", 2], ["♭9th", "b9", 1], ["#9th", "#9", 3],
+           ["11th", "11", 5], ["#11th", "#11", 6], ["13th", "13", 9], ["♭13th", "b13", 8]],
+  },
+  enabledChordCtx: new Set(["maj7", "m7", "7"]),
+  enabledTensions: new Set(["9", "b9", "#9", "11", "#11", "13", "b13"]),
+  buildSettings(container) {
+    const ctxLabels = { maj7: "maj7上", m7: "m7上", "7": "7(ドミナント)上" };
+    Object.keys(ctxLabels).forEach(k => addCheckbox(container, this.enabledChordCtx, k, ctxLabels[k]));
+    addDivider(container);
+    ["9", "b9", "#9", "11", "#11", "13", "b13"].forEach(t => addCheckbox(container, this.enabledTensions, t, t));
+  },
+  newQuestion() {
+    let ctxKey, pool;
+    let guard = 0;
+    do {
+      ctxKey = pickFromSet(this.enabledChordCtx);
+      pool = this.CHORD_TENSIONS[ctxKey].filter(t => this.enabledTensions.has(t[1]));
+      guard++;
+    } while (pool.length === 0 && guard < 50);
+    if (pool.length === 0) pool = this.CHORD_TENSIONS[ctxKey]; // フォールバック
+
+    const rootIdx = randInt(12);
+    const tension = pool[randInt(pool.length)];
+    const [label, abbr, semi] = tension;
+    const answerIdx = (rootIdx + semi) % 12;
+    const correctValue = NOTES[answerIdx];
+
+    const choiceSet = new Set([answerIdx]);
+    while (choiceSet.size < 4) choiceSet.add(randInt(12));
+    const choices = Array.from(choiceSet).map(i => NOTES[i]);
+
+    return {
+      kind: "choice",
+      promptLabel: "実際の音は？",
+      promptHTML: `<span class="accent">${NOTES[rootIdx]}${ctxKey}</span> の ${label}`,
+      promptSub: `${abbr} / root+${semi}`,
+      choices, correctValue,
+    };
+  },
+};
+
+const modeDiatonicHarmonize = {
+  id: "diatonic_harmonize",
+  title: "ダイアトニックコードのハーモナイズ",
+  score: 0, streak: 0,
+  SCALE_TYPES: {
+    major: { label: "メジャー", semis: [0,2,4,5,7,9,11], qualities: ["", "m", "m", "", "", "m", "dim"] },
+    minor: { label: "ナチュラルマイナー", semis: [0,2,3,5,7,8,10], qualities: ["m", "dim", "", "m", "m", "", ""] },
+  },
+  enabledScaleTypes: new Set(["major", "minor"]),
+  enabledDegrees: new Set([1,2,3,4,5,6,7]),
+  buildSettings(container) {
+    addCheckbox(container, this.enabledScaleTypes, "major", "メジャースケール");
+    addCheckbox(container, this.enabledScaleTypes, "minor", "ナチュラルマイナー");
+    addDivider(container);
+    [1,2,3,4,5,6,7].forEach(d => addCheckbox(container, this.enabledDegrees, d, d + "番目"));
+  },
+  newQuestion() {
+    const tonicIdx = randInt(12);
+    const scaleKey = pickFromSet(this.enabledScaleTypes);
+    const scale = this.SCALE_TYPES[scaleKey];
+    const degree = pickFromSet(this.enabledDegrees); // 1-7
+    const di = degree - 1;
+
+    const chordRootIdx = (tonicIdx + scale.semis[di]) % 12;
+    const suffix = scale.qualities[di];
+    const correctValue = NOTES[chordRootIdx] + suffix;
+
+    const SUFFIX_POOL = ["", "m", "dim"];
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let guard = 0;
+    while (decoyDisplay.length < 4 && guard < 200) {
+      guard++;
+      const dRoot = randInt(12);
+      const dSuffix = SUFFIX_POOL[randInt(SUFFIX_POOL.length)];
+      const label = NOTES[dRoot] + dSuffix;
+      if (!decoySet.has(label)) { decoySet.add(label); decoyDisplay.push(label); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "この音から作る三和音は？",
+      promptHTML: `<span style="font-size:22px; font-weight:600; line-height:1.5; display:inline-block;"><span class="accent">${NOTES[tonicIdx]}${scale.label}</span>スケールの<span class="accent">${degree}番目</span>の音</span>`,
+      promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+    };
+  },
+};
+
+const modeScaleFormula = {
+  id: "scale_formula",
+  title: "スケールの度数構成",
+  score: 0, streak: 0,
+  SCALES: [
+    { name: "アイオニアン(メジャースケール)", semis: [0,2,4,5,7,9,11] },
+    { name: "ドリアン",                         semis: [0,2,3,5,7,9,10] },
+    { name: "フリジアン",                       semis: [0,1,3,5,7,8,10] },
+    { name: "リディアン",                       semis: [0,2,4,6,7,9,11] },
+    { name: "ミクソリディアン",                 semis: [0,2,4,5,7,9,10] },
+    { name: "エオリアン(ナチュラルマイナー)",   semis: [0,2,3,5,7,8,10] },
+    { name: "ロクリアン",                       semis: [0,1,3,5,6,8,10] },
+    { name: "ハーモニックマイナー",             semis: [0,2,3,5,7,8,11] },
+    { name: "メロディックマイナー",             semis: [0,2,3,5,7,9,11] },
+    { name: "メジャーペンタトニックスケール",   semis: [0,2,4,7,9] },
+    { name: "マイナーペンタトニックスケール",   semis: [0,3,5,7,10] },
+    { name: "ブルーノートスケール",             semis: [0,2,3,4,5,6,7,9,10,11] },
+  ],
+  enabledScales: null, // newQuestion内で初期化
+  enabledQTypes: new Set(["scale_to_formula", "formula_to_scale"]),
+  buildSettings(container) {
+    if (!this.enabledScales) this.enabledScales = new Set(this.SCALES.map((_, i) => i));
+    const qLabels = { scale_to_formula: "スケール→度数構成", formula_to_scale: "度数構成→スケール" };
+    Object.keys(qLabels).forEach(t => addCheckbox(container, this.enabledQTypes, t, qLabels[t]));
+    addDivider(container);
+    this.SCALES.forEach((s, i) => addCheckbox(container, this.enabledScales, i, s.name));
+  },
+  formulaOf(scale) {
+    return scale.semis.map(s => CHORD_INTERVAL_ABBR[s]).join(" - ");
+  },
+  newQuestion() {
+    if (!this.enabledScales) this.enabledScales = new Set(this.SCALES.map((_, i) => i));
+    const idx = pickFromSet(this.enabledScales);
+    const scale = this.SCALES[idx];
+    const qType = pickFromSet(this.enabledQTypes);
+
+    if (qType === "scale_to_formula") {
+      const correctValue = this.formulaOf(scale);
+      const decoySet = new Set([correctValue]);
+      const decoyDisplay = [correctValue];
+      let guard = 0;
+      while (decoyDisplay.length < 4 && guard < 200) {
+        guard++;
+        const dIdx = pickFromSet(this.enabledScales);
+        const dKey = this.formulaOf(this.SCALES[dIdx]);
+        if (!decoySet.has(dKey)) { decoySet.add(dKey); decoyDisplay.push(dKey); }
+      }
+      return {
+        kind: "choice",
+        promptLabel: "主音から見た度数構成は？",
+        promptHTML: scale.name,
+        promptSub: "",
+        choices: decoyDisplay, correctValue, wide: true,
+      };
+    } else {
+      const correctValue = scale.name;
+      const decoySet = new Set([correctValue]);
+      const decoyDisplay = [correctValue];
+      let guard = 0;
+      while (decoyDisplay.length < 4 && guard < 200) {
+        guard++;
+        const dIdx = pickFromSet(this.enabledScales);
+        const dName = this.SCALES[dIdx].name;
+        if (!decoySet.has(dName)) { decoySet.add(dName); decoyDisplay.push(dName); }
+      }
+      return {
+        kind: "choice",
+        promptLabel: "スケール名は？",
+        promptHTML: this.formulaOf(scale),
+        promptSub: "",
+        choices: decoyDisplay, correctValue, wide: true,
+      };
+    }
+  },
+};
+
+const modeScaleNotes = {
+  id: "scale_notes",
+  title: "スケール構成音",
+  score: 0, streak: 0,
+  SCALES: [
+    { name: "アイオニアン(メジャースケール)", short: "メジャー",               semis: [0,2,4,5,7,9,11] },
+    { name: "ドリアン",                         short: "ドリアン",             semis: [0,2,3,5,7,9,10] },
+    { name: "フリジアン",                       short: "フリジアン",           semis: [0,1,3,5,7,8,10] },
+    { name: "リディアン",                       short: "リディアン",           semis: [0,2,4,6,7,9,11] },
+    { name: "ミクソリディアン",                 short: "ミクソリディアン",     semis: [0,2,4,5,7,9,10] },
+    { name: "エオリアン(ナチュラルマイナー)",   short: "マイナー",             semis: [0,2,3,5,7,8,10] },
+    { name: "ロクリアン",                       short: "ロクリアン",           semis: [0,1,3,5,6,8,10] },
+    { name: "ハーモニックマイナー",             short: "ハーモニックマイナー", semis: [0,2,3,5,7,8,11] },
+    { name: "メロディックマイナー",             short: "メロディックマイナー", semis: [0,2,3,5,7,9,11] },
+    { name: "メジャーペンタトニックスケール",   short: "メジャーペンタトニック", semis: [0,2,4,7,9] },
+    { name: "マイナーペンタトニックスケール",   short: "マイナーペンタトニック", semis: [0,3,5,7,10] },
+    { name: "ブルーノートスケール",             short: "ブルーノート",         semis: [0,2,3,4,5,6,7,9,10,11] },
+  ],
+  enabledScales: null,
+  buildSettings(container) {
+    if (!this.enabledScales) this.enabledScales = new Set(this.SCALES.map((_, i) => i));
+    this.SCALES.forEach((s, i) => addCheckbox(container, this.enabledScales, i, s.short));
+  },
+  newQuestion() {
+    if (!this.enabledScales) this.enabledScales = new Set(this.SCALES.map((_, i) => i));
+    const rootIdx = randInt(12);
+    const idx = pickFromSet(this.enabledScales);
+    const scale = this.SCALES[idx];
+    const correctNotes = scale.semis.map(s => NOTES[(rootIdx + s) % 12]);
+
+    return {
+      kind: "piano",
+      promptLabel: "構成音を鍵盤から選んで「決定」を押してください",
+      promptHTML: `${NOTES[rootIdx]}${scale.short}スケール`,
+      promptSub: "",
+      correctNotes,
+    };
+  },
+};
+
+const modeRelativeKey = {
+  id: "relative_key",
+  title: "平行調判定",
+  score: 0, streak: 0,
+  enabledDirections: new Set(["major_to_minor", "minor_to_major"]),
+  buildSettings(container) {
+    const labels = { major_to_minor: "メジャー→マイナー", minor_to_major: "マイナー→メジャー" };
+    Object.keys(labels).forEach(d => addCheckbox(container, this.enabledDirections, d, labels[d]));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const direction = pickFromSet(this.enabledDirections);
+
+    let promptHTML, correctValue;
+    if (direction === "major_to_minor") {
+      promptHTML = `${NOTES[rootIdx]}メジャー`;
+      correctValue = `${NOTES[(rootIdx + 9) % 12]}マイナー`;
+    } else {
+      promptHTML = `${NOTES[rootIdx]}マイナー`;
+      correctValue = `${NOTES[(rootIdx + 3) % 12]}メジャー`;
+    }
+
+    const wantsMinorAnswer = direction === "major_to_minor";
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let guard = 0;
+    while (decoyDisplay.length < 4 && guard < 200) {
+      guard++;
+      const dRoot = randInt(12);
+      const label = wantsMinorAnswer ? `${NOTES[dRoot]}マイナー` : `${NOTES[dRoot]}メジャー`;
+      if (!decoySet.has(label)) { decoySet.add(label); decoyDisplay.push(label); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "平行調は？",
+      promptHTML, promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+    };
+  },
+};
+
+const modeInversion = {
+  id: "inversion",
+  title: "転回形クイズ",
+  score: 0, streak: 0,
+  enabledTypes: new Set(CHORD_TYPES.map((_, i) => i)),
+  buildSettings(container) {
+    CHORD_TYPES.forEach((ct, i) => addCheckbox(container, this.enabledTypes, i, "X" + ct.suffix));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const typeIdx = pickFromSet(this.enabledTypes);
+    const ct = CHORD_TYPES[typeIdx];
+    const invNames = ["基本形", "第一転回形", "第二転回形", "第三転回形"];
+    const invIdx = randInt(ct.semis.length);
+    const bassSemi = ct.semis[invIdx];
+    const correctValue = NOTES[(rootIdx + bassSemi) % 12];
+
+    const choiceSet = new Set([(rootIdx + bassSemi) % 12]);
+    while (choiceSet.size < 4) choiceSet.add(randInt(12));
+    const choices = Array.from(choiceSet).map(i => NOTES[i]);
+
+    return {
+      kind: "choice",
+      promptLabel: "ベース音は？",
+      promptHTML: `${NOTES[rootIdx]}${ct.suffix} の ${invNames[invIdx]}`,
+      promptSub: "",
+      choices, correctValue,
+    };
+  },
+};
+
+const modeTranspose = {
+  id: "transpose",
+  title: "移調クイズ",
+  score: 0, streak: 0,
+  PROGRESSIONS: [
+    { name: "II-V-I", chords: [[2, "m7"], [7, "7"], [0, "maj7"]] },
+    { name: "I-IV-V", chords: [[0, ""], [5, ""], [7, ""]] },
+    { name: "I-V-vi-IV", chords: [[0, ""], [7, ""], [9, "m"], [5, ""]] },
+    { name: "vi-IV-I-V", chords: [[9, "m"], [5, ""], [0, ""], [7, ""]] },
+  ],
+  enabledProgressions: null,
+  buildSettings(container) {
+    if (!this.enabledProgressions) this.enabledProgressions = new Set(this.PROGRESSIONS.map((_, i) => i));
+    this.PROGRESSIONS.forEach((p, i) => addCheckbox(container, this.enabledProgressions, i, p.name));
+  },
+  progressionLabel(prog, rootIdx) {
+    return prog.chords.map(([off, suf]) => NOTES[(rootIdx + off) % 12] + suf).join(" - ");
+  },
+  newQuestion() {
+    if (!this.enabledProgressions) this.enabledProgressions = new Set(this.PROGRESSIONS.map((_, i) => i));
+    const progIdx = pickFromSet(this.enabledProgressions);
+    const prog = this.PROGRESSIONS[progIdx];
+    const sourceRoot = randInt(12);
+    let targetRoot = randInt(12);
+    while (targetRoot === sourceRoot) targetRoot = randInt(12);
+
+    const sourceLabel = this.progressionLabel(prog, sourceRoot);
+    const correctValue = this.progressionLabel(prog, targetRoot);
+
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let guard = 0;
+    while (decoyDisplay.length < 4 && guard < 200) {
+      guard++;
+      const dRoot = randInt(12);
+      const label = this.progressionLabel(prog, dRoot);
+      if (!decoySet.has(label)) { decoySet.add(label); decoyDisplay.push(label); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "移調後の進行は？",
+      promptHTML: `<span style="font-size:22px; font-weight:600; line-height:1.6; display:inline-block;"><span class="accent">${sourceLabel}</span><br>を <span class="accent">${NOTES[targetRoot]}メジャーキー</span> に移調すると？</span>`,
+      promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+    };
+  },
+};
+
+function semisForSuffix(suf) {
+  const ct = CHORD_TYPES.find(c => c.suffix === suf);
+  return ct ? ct.semis : [0, 4, 7];
+}
+
+const modeChordProgEar = {
+  id: "chord_prog_ear",
+  title: "コード進行の耳コピ",
+  score: 0, streak: 0,
+  enableAudio: true,
+  PROGRESSIONS: [
+    { name: "II-V-I", chords: [[2, "m7"], [7, "7"], [0, "maj7"]] },
+    { name: "I-IV-V", chords: [[0, ""], [5, ""], [7, ""]] },
+    { name: "I-V-vi-IV", chords: [[0, ""], [7, ""], [9, "m"], [5, ""]] },
+    { name: "vi-IV-I-V", chords: [[9, "m"], [5, ""], [0, ""], [7, ""]] },
+  ],
+  enabledProgressions: null,
+  buildSettings(container) {
+    if (!this.enabledProgressions) this.enabledProgressions = new Set(this.PROGRESSIONS.map((_, i) => i));
+    this.PROGRESSIONS.forEach((p, i) => addCheckbox(container, this.enabledProgressions, i, p.name));
+  },
+  newQuestion() {
+    if (!this.enabledProgressions) this.enabledProgressions = new Set(this.PROGRESSIONS.map((_, i) => i));
+    const progIdx = pickFromSet(this.enabledProgressions);
+    const prog = this.PROGRESSIONS[progIdx];
+    const rootIdx = randInt(12);
+    const audioChords = prog.chords.map(([off, suf]) => semisForSuffix(suf).map(s => NOTES[(rootIdx + off + s) % 12]));
+
+    const correctValue = prog.name;
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let guard = 0;
+    while (decoyDisplay.length < 4 && guard < 200) {
+      guard++;
+      const dProg = this.PROGRESSIONS[randInt(this.PROGRESSIONS.length)];
+      if (!decoySet.has(dProg.name)) { decoySet.add(dProg.name); decoyDisplay.push(dProg.name); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "進行を聴いて、パターンを選んでください",
+      promptHTML: `🎧`,
+      promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+      audioChords,
+    };
+  },
+};
+
+const modeCadenceEar = {
+  id: "cadence_ear",
+  title: "カデンツ判定",
+  score: 0, streak: 0,
+  enableAudio: true,
+  CADENCES: [
+    { name: "正格終止(V7→I)", chords: [[7, "7"], [0, "maj7"]] },
+    { name: "変格終止(IV→I)", chords: [[5, ""], [0, ""]] },
+    { name: "半終止(I→V)", chords: [[0, ""], [7, ""]] },
+    { name: "偽終止(V7→vi)", chords: [[7, "7"], [9, "m"]] },
+  ],
+  enabledCadences: null,
+  buildSettings(container) {
+    if (!this.enabledCadences) this.enabledCadences = new Set(this.CADENCES.map((_, i) => i));
+    this.CADENCES.forEach((c, i) => addCheckbox(container, this.enabledCadences, i, c.name));
+  },
+  newQuestion() {
+    if (!this.enabledCadences) this.enabledCadences = new Set(this.CADENCES.map((_, i) => i));
+    const cadIdx = pickFromSet(this.enabledCadences);
+    const cad = this.CADENCES[cadIdx];
+    const rootIdx = randInt(12);
+    const audioChords = cad.chords.map(([off, suf]) => semisForSuffix(suf).map(s => NOTES[(rootIdx + off + s) % 12]));
+
+    const correctValue = cad.name;
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let guard = 0;
+    while (decoyDisplay.length < 4 && guard < 200) {
+      guard++;
+      const dCad = this.CADENCES[randInt(this.CADENCES.length)];
+      if (!decoySet.has(dCad.name)) { decoySet.add(dCad.name); decoyDisplay.push(dCad.name); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "カデンツを聴いて、種類を選んでください",
+      promptHTML: `🎧`,
+      promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+      audioChords,
+    };
+  },
+};
+
+const modeMajorMinorEar = {
+  id: "major_minor_ear",
+  title: "メジャー/マイナー判定",
+  score: 0, streak: 0,
+  enableAudio: true,
+  buildSettings(container) {
+    const note = document.createElement('div');
+    note.style.fontSize = '12px';
+    note.style.color = 'var(--text-dim)';
+    note.style.width = '100%';
+    note.textContent = "このモードに設定項目はありません";
+    container.appendChild(note);
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const isMajor = Math.random() < 0.5;
+    const semis = isMajor ? [0, 4, 7] : [0, 3, 7];
+    const notes = semis.map(s => NOTES[(rootIdx + s) % 12]);
+    const correctValue = isMajor ? "メジャー" : "マイナー";
+
+    return {
+      kind: "choice",
+      promptLabel: "コードを聴いて判定してください",
+      promptHTML: `🎧`,
+      promptSub: "",
+      choices: ["メジャー", "マイナー"], correctValue, wide: true,
+      audioNotes: notes,
+    };
+  },
+};
+
+const CATEGORIES = [
+  { key: "interval", label: "音程", modes: [modeDegreeSemitone, modeIntervalNote, modeNoteInterval, modeEarInterval] },
+  { key: "chord", label: "コード", modes: [modeChordFormula, modeChordNotes, modeChordEar, modeInversion, modeMajorMinorEar] },
+  { key: "scale", label: "スケール", modes: [modeScaleFormula, modeScaleNotes] },
+  { key: "key_prog", label: "キー・進行", modes: [modeTensionNote, modeDiatonicHarmonize, modeRelativeKey, modeTranspose, modeChordProgEar, modeCadenceEar] },
+];
+const MODES = CATEGORIES.flatMap(c => c.modes);
+let currentCategory = CATEGORIES[0];
+let currentMode = currentCategory.modes[0];
+let answered = false;
+let currentQuestion = null;
+let activePianoState = null;
+let audioCtx = null;
+
+/* ===================== DOM参照 ===================== */
+const els = {
+  categoryTabs: document.getElementById('categoryTabs'),
+  tabs: document.getElementById('tabs'),
+  modeTitle: document.getElementById('modeTitle'),
+  score: document.getElementById('score'),
+  streak: document.getElementById('streak'),
+  promptLabel: document.getElementById('promptLabel'),
+  prompt: document.getElementById('prompt'),
+  promptSub: document.getElementById('promptSub'),
+  audioControls: document.getElementById('audioControls'),
+  refPiano: document.getElementById('refPiano'),
+  answerArea: document.getElementById('answerArea'),
+  feedback: document.getElementById('feedback'),
+  nextBtn: document.getElementById('nextBtn'),
+  settings: document.getElementById('settings'),
+};
+
+/* ===================== 音声再生(Web Audio API) ===================== */
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function noteToFreq(note, octave) {
+  const idx = NOTES.indexOf(note);
+  const semitoneFromA4 = (idx - 9) + (octave - 4) * 12; // A4 = 440Hz基準
+  return 440 * Math.pow(2, semitoneFromA4 / 12);
+}
+
+function playNote(note, octave) {
+  try {
+    const ctx = ensureAudioCtx();
+    const t0 = ctx.currentTime;
+    const freq = noteToFreq(note, octave || 4);
+
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    osc2.type = 'sine';
+    osc2.frequency.value = freq * 2; // 2倍音を薄く重ねてピアノらしい響きに近づける
+
+    const gain2 = ctx.createGain();
+    gain2.gain.value = 0.08;
+
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(0.28, t0 + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+
+    osc.connect(gain).connect(ctx.destination);
+    osc2.connect(gain2).connect(gain);
+
+    osc.start(t0);
+    osc2.start(t0);
+    osc.stop(t0 + 1.15);
+    osc2.stop(t0 + 1.15);
+  } catch (e) {
+    // Web Audio非対応環境などは無視(視覚的な鍵盤操作は引き続き使える)
+  }
+}
+
+function playInterval(note1, note2, gapMs) {
+  playNote(note1, 4);
+  setTimeout(() => playNote(note2, 4), gapMs || 550);
+}
+
+function playChordNotes(notes) {
+  notes.forEach(n => playNote(n, 4));
+}
+
+function playProgression(chordsArr, gapMs) {
+  const gap = gapMs || 750;
+  chordsArr.forEach((notes, i) => setTimeout(() => playChordNotes(notes), i * gap));
+}
+
+function renderAudioControls() {
+  els.audioControls.innerHTML = "";
+  if (!currentMode.enableAudio || !currentQuestion) return;
+
+  if (currentMode.id === "ear_interval" && currentQuestion.pianoRoot) {
+    const playBtn = document.createElement('button');
+    playBtn.className = 'audio-btn';
+    playBtn.textContent = '🔊 2音を再生(ルート→問い)';
+    playBtn.addEventListener('click', () => playInterval(currentQuestion.pianoRoot, currentQuestion.pianoTarget));
+    els.audioControls.appendChild(playBtn);
+
+    const rootOnlyBtn = document.createElement('button');
+    rootOnlyBtn.className = 'audio-btn';
+    rootOnlyBtn.textContent = '🔊 ルート音のみ';
+    rootOnlyBtn.addEventListener('click', () => playNote(currentQuestion.pianoRoot, 4));
+    els.audioControls.appendChild(rootOnlyBtn);
+
+    if (answered) {
+      const targetOnlyBtn = document.createElement('button');
+      targetOnlyBtn.className = 'audio-btn';
+      targetOnlyBtn.textContent = '🔊 問いの音のみ';
+      targetOnlyBtn.addEventListener('click', () => playNote(currentQuestion.pianoTarget, 4));
+      els.audioControls.appendChild(targetOnlyBtn);
+    }
+    return;
+  }
+
+  if (currentQuestion.audioChords) {
+    const label = currentMode.id === "cadence_ear" ? '🔊 カデンツを再生' : '🔊 進行を再生';
+    const playBtn = document.createElement('button');
+    playBtn.className = 'audio-btn';
+    playBtn.textContent = label;
+    playBtn.addEventListener('click', () => playProgression(currentQuestion.audioChords));
+    els.audioControls.appendChild(playBtn);
+    return;
+  }
+
+  if (currentQuestion.audioNotes) {
+    const playBtn = document.createElement('button');
+    playBtn.className = 'audio-btn';
+    playBtn.textContent = '🔊 コードを再生';
+    playBtn.addEventListener('click', () => playChordNotes(currentQuestion.audioNotes));
+    els.audioControls.appendChild(playBtn);
+    return;
+  }
+}
+
+/* ===================== 設定UIヘルパー ===================== */
+function addCheckbox(container, set, key, labelText) {
+  const label = document.createElement('label');
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = set.has(key);
+  cb.addEventListener('change', () => {
+    if (cb.checked) set.add(key);
+    else set.delete(key);
+    if (set.size === 0) { cb.checked = true; set.add(key); }
+  });
+  label.appendChild(cb);
+  label.appendChild(document.createTextNode(labelText));
+  container.appendChild(label);
+}
+function addDivider(container) {
+  const d = document.createElement('div');
+  d.className = 'settings-divider';
+  container.appendChild(d);
+}
+function addBooleanToggle(container, obj, prop, labelText) {
+  const label = document.createElement('label');
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = obj[prop];
+  cb.addEventListener('change', () => {
+    obj[prop] = cb.checked;
+    rebuildAnswerUI();
+  });
+  label.appendChild(cb);
+  label.appendChild(document.createTextNode(labelText));
+  container.appendChild(label);
+}
+
+/* ===================== タブ構築 ===================== */
+function buildCategoryTabs() {
+  els.categoryTabs.innerHTML = "";
+  CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn' + (cat === currentCategory ? ' active' : '');
+    btn.textContent = cat.label;
+    btn.addEventListener('click', () => switchCategory(cat));
+    els.categoryTabs.appendChild(btn);
+  });
+}
+
+function buildModeTabs() {
+  els.tabs.innerHTML = "";
+  currentCategory.modes.forEach(mode => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn' + (mode === currentMode ? ' active' : '');
+    btn.textContent = mode.title;
+    btn.addEventListener('click', () => switchMode(mode));
+    els.tabs.appendChild(btn);
+  });
+}
+
+function switchCategory(cat) {
+  currentCategory = cat;
+  buildCategoryTabs();
+  switchMode(cat.lastMode || cat.modes[0]);
+}
+
+function switchMode(mode) {
+  currentMode = mode;
+  currentCategory.lastMode = mode;
+  buildModeTabs();
+  els.modeTitle.textContent = mode.title;
+  els.settings.innerHTML = "";
+  mode.buildSettings(els.settings);
+  updateStats();
+  newQuestion();
+}
+
+function updateStats() {
+  els.score.textContent = currentMode.score;
+  els.streak.textContent = currentMode.streak;
+}
+
+/* ===================== 鍵盤UI ===================== */
+function buildPiano(correctNotes, twoOctave) {
+  const octaves = twoOctave ? 2 : 1;
+  const wrap = document.createElement('div');
+  wrap.className = 'piano-wrap';
+  wrap.style.width = (octaves * 7 * KEY_W) + 'px';
+
+  const selected = new Set();
+
+  const blackLayout = [
+    { semi: 1, afterWhiteIdx: 0 },  // C#: C(0)とD(1)の間
+    { semi: 3, afterWhiteIdx: 1 },  // D#: D(1)とE(2)の間
+    { semi: 6, afterWhiteIdx: 3 },  // F#: F(3)とG(4)の間
+    { semi: 8, afterWhiteIdx: 4 },  // G#: G(4)とA(5)の間
+    { semi: 10, afterWhiteIdx: 5 }, // A#: A(5)とB(6)の間
+  ];
+
+  function toggleNote(note) {
+    if (answered) return;
+    if (selected.has(note)) selected.delete(note);
+    else selected.add(note);
+    // 同じ音名のキーが2オクターブ分あるので、両方の見た目を同期させる
+    wrap.querySelectorAll(`.key[data-note="${note}"]`).forEach(k => {
+      k.classList.toggle('selected', selected.has(note));
+    });
+    decideBtn.disabled = selected.size === 0;
+  }
+
+  for (let oct = 0; oct < octaves; oct++) {
+    const octOffsetPx = oct * 7 * KEY_W;
+
+    WHITE_SEMIS.forEach((semi, wi) => {
+      const note = NOTES[semi];
+      const key = document.createElement('div');
+      key.className = 'key white';
+      key.style.left = (octOffsetPx + wi * KEY_W) + 'px';
+      key.style.top = '0px';
+      key.dataset.note = note;
+      key.textContent = note;
+      key.addEventListener('click', () => toggleNote(note));
+      wrap.appendChild(key);
+    });
+
+    blackLayout.forEach(({ semi, afterWhiteIdx }) => {
+      const note = NOTES[semi];
+      const key = document.createElement('div');
+      key.className = 'key black';
+      const centerX = octOffsetPx + (afterWhiteIdx + 1) * KEY_W;
+      key.style.left = (centerX - 15) + 'px';
+      key.style.top = '0px';
+      key.dataset.note = note;
+      key.textContent = note;
+      key.addEventListener('click', () => toggleNote(note));
+      wrap.appendChild(key);
+    });
+  }
+
+  const decideBtn = document.createElement('button');
+  decideBtn.className = 'decide-btn';
+  decideBtn.textContent = '決定';
+  decideBtn.disabled = true;
+  decideBtn.addEventListener('click', () => gradePiano(wrap, selected, correctNotes));
+
+  els.answerArea.appendChild(wrap);
+  els.answerArea.appendChild(decideBtn);
+}
+
+function gradePiano(wrap, selected, correctNotes) {
+  if (answered) return;
+  answered = true;
+
+  const correctSet = new Set(correctNotes);
+  const isCorrect = selected.size === correctSet.size &&
+    Array.from(selected).every(n => correctSet.has(n));
+
+  wrap.querySelectorAll('.key').forEach(keyEl => {
+    const note = keyEl.dataset.note;
+    const wasSelected = selected.has(note);
+    const isRight = correctSet.has(note);
+    keyEl.classList.remove('selected');
+    if (isRight && wasSelected) keyEl.classList.add('correct');
+    else if (isRight && !wasSelected) keyEl.classList.add('missed');
+    else if (!isRight && wasSelected) keyEl.classList.add('wrong');
+  });
+
+  const decideBtn = els.answerArea.querySelector('.decide-btn');
+  if (decideBtn) decideBtn.disabled = true;
+
+  if (isCorrect) {
+    currentMode.score++;
+    currentMode.streak++;
+    els.feedback.textContent = "正解！";
+    els.feedback.className = "feedback good";
+  } else {
+    currentMode.streak = 0;
+    els.feedback.textContent = `不正解。正解は ${correctNotes.join(", ")}`;
+    els.feedback.className = "feedback bad";
+  }
+  updateStats();
+  els.nextBtn.classList.add('show');
+}
+
+/* ===================== 参照用鍵盤(視覚補助・非操作) ===================== */
+function buildStaticPiano(rootAbs, targetAbs, revealTarget, twoOctave) {
+  const octaves = twoOctave ? 2 : 1;
+  const wrap = document.createElement('div');
+  wrap.className = 'piano-wrap';
+  wrap.style.width = (octaves * 7 * KEY_W) + 'px';
+
+  function classify(absPos) {
+    if (absPos === rootAbs) return 'hl-root';
+    if (revealTarget && absPos === targetAbs) return 'hl-target';
+    return '';
+  }
+
+  const blackLayout = [
+    { semi: 1, afterWhiteIdx: 0 },
+    { semi: 3, afterWhiteIdx: 1 },
+    { semi: 6, afterWhiteIdx: 3 },
+    { semi: 8, afterWhiteIdx: 4 },
+    { semi: 10, afterWhiteIdx: 5 },
+  ];
+
+  for (let oct = 0; oct < octaves; oct++) {
+    const octOffsetPx = oct * 7 * KEY_W;
+
+    WHITE_SEMIS.forEach((semi, wi) => {
+      const absPos = oct * 12 + semi;
+      const note = NOTES[semi];
+      const key = document.createElement('div');
+      key.className = ('key white ' + classify(absPos)).trim();
+      key.style.left = (octOffsetPx + wi * KEY_W) + 'px';
+      key.style.top = '0px';
+      key.dataset.note = note;
+      key.dataset.abs = absPos;
+      key.textContent = note;
+      wrap.appendChild(key);
+    });
+
+    blackLayout.forEach(({ semi, afterWhiteIdx }) => {
+      const absPos = oct * 12 + semi;
+      const note = NOTES[semi];
+      const key = document.createElement('div');
+      key.className = ('key black ' + classify(absPos)).trim();
+      const centerX = octOffsetPx + (afterWhiteIdx + 1) * KEY_W;
+      key.style.left = (centerX - 15) + 'px';
+      key.style.top = '0px';
+      key.dataset.note = note;
+      key.dataset.abs = absPos;
+      key.textContent = note;
+      wrap.appendChild(key);
+    });
+  }
+
+  return wrap;
+}
+
+function renderRefPiano() {
+  els.refPiano.innerHTML = "";
+  activePianoState = null;
+  if (!currentMode.showPiano || !currentQuestion || !currentQuestion.pianoRoot) return;
+  if (currentQuestion.answerViaPiano) return; // この場合は回答用鍵盤自体が参照を兼ねる
+
+  const reveal = answered || !!currentQuestion.pianoRevealTarget;
+  const twoOctave = !!currentMode.twoOctave && currentQuestion.pianoIntervalSemi != null;
+  const rootAbs = currentQuestion.pianoRootIdx;
+  const targetAbs = twoOctave
+    ? currentQuestion.pianoRootIdx + currentQuestion.pianoIntervalSemi
+    : (currentQuestion.pianoRootIdx + currentQuestion.pianoIntervalSemi) % 12;
+
+  const wrap = buildStaticPiano(rootAbs, targetAbs, reveal, twoOctave);
+  els.refPiano.appendChild(wrap);
+  if (!reveal) activePianoState = { wrap, targetAbs };
+}
+
+function finishAnswer(isCorrect, correctDisplay) {
+  if (isCorrect) {
+    currentMode.score++;
+    currentMode.streak++;
+    els.feedback.textContent = "正解！";
+    els.feedback.className = "feedback good";
+  } else {
+    currentMode.streak = 0;
+    els.feedback.textContent = `不正解。正解は ${correctDisplay}`;
+    els.feedback.className = "feedback bad";
+  }
+  updateStats();
+  renderAudioControls();
+  els.nextBtn.classList.add('show');
+}
+
+/* ===================== 鍵盤で直接回答するUI(音程クイズ用) ===================== */
+function buildPianoAnswer(q) {
+  const wrap = document.createElement('div');
+  wrap.className = 'piano-wrap';
+
+  function baseClass(note) {
+    return note === q.pianoRoot ? 'hl-root' : '';
+  }
+
+  function makeKey(note, type, left) {
+    const key = document.createElement('div');
+    key.className = ('key ' + type + ' ' + baseClass(note)).trim();
+    key.style.left = left + 'px';
+    key.style.top = '0px';
+    key.dataset.note = note;
+    key.textContent = note;
+    key.addEventListener('click', () => handlePianoAnswer(key, note, q, wrap));
+    wrap.appendChild(key);
+  }
+
+  WHITE_SEMIS.forEach((semi, wi) => makeKey(NOTES[semi], 'white', wi * KEY_W));
+  const blackLayout = [
+    { semi: 1, afterWhiteIdx: 0 },
+    { semi: 3, afterWhiteIdx: 1 },
+    { semi: 6, afterWhiteIdx: 3 },
+    { semi: 8, afterWhiteIdx: 4 },
+    { semi: 10, afterWhiteIdx: 5 },
+  ];
+  blackLayout.forEach(({ semi, afterWhiteIdx }) => makeKey(NOTES[semi], 'black', (afterWhiteIdx + 1) * KEY_W - 15));
+
+  els.answerArea.appendChild(wrap);
+}
+
+function handlePianoAnswer(keyEl, note, q, wrap) {
+  if (answered) return;
+  answered = true;
+
+  wrap.querySelectorAll('.key').forEach(k => { k.style.pointerEvents = 'none'; });
+
+  const isCorrect = note === q.correctValue;
+  if (isCorrect) {
+    keyEl.classList.add('correct');
+  } else {
+    keyEl.classList.add('wrong');
+    const correctKey = wrap.querySelector(`[data-note="${q.correctValue}"]`);
+    if (correctKey) correctKey.classList.add('correct');
+  }
+
+  finishAnswer(isCorrect, q.correctValue);
+}
+
+function rebuildAnswerUI() {
+  answered = false;
+  els.feedback.textContent = "";
+  els.feedback.className = "feedback";
+  els.nextBtn.classList.remove('show');
+
+  renderRefPiano();
+  renderAudioControls();
+
+  els.answerArea.innerHTML = "";
+  const q = currentQuestion;
+  if (!q) return;
+  if (q.kind === "piano") {
+    buildPiano(q.correctNotes, !!currentMode.twoOctave);
+  } else if (q.answerViaPiano && currentMode.showPiano) {
+    buildPianoAnswer(q);
+  } else {
+    buildChoices(q);
+  }
+}
+
+/* ===================== 4択UI ===================== */
+function buildChoices(q) {
+  const container = document.createElement('div');
+  container.className = 'choices' + (q.wide ? ' wide' : '');
+  shuffled(q.choices).forEach(v => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    btn.textContent = v;
+    btn.addEventListener('click', () => gradeChoice(v, btn, q.correctValue, container));
+    container.appendChild(btn);
+  });
+  els.answerArea.appendChild(container);
+}
+
+function gradeChoice(value, btnEl, correctValue, container) {
+  if (answered) return;
+  answered = true;
+
+  container.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+
+  if (value === correctValue) {
+    btnEl.classList.add('correct');
+    currentMode.score++;
+    currentMode.streak++;
+    els.feedback.textContent = "正解！";
+    els.feedback.className = "feedback good";
+  } else {
+    btnEl.classList.add('wrong');
+    container.querySelectorAll('.choice-btn').forEach(b => {
+      if (b.textContent === correctValue) b.classList.add('correct');
+    });
+    currentMode.streak = 0;
+    els.feedback.textContent = `不正解。正解は ${correctValue}`;
+    els.feedback.className = "feedback bad";
+  }
+
+  if (activePianoState) {
+    const keyEl = activePianoState.wrap.querySelector(`[data-abs="${activePianoState.targetAbs}"]`);
+    if (keyEl) keyEl.classList.add('hl-target');
+    activePianoState = null;
+  }
+
+  updateStats();
+  renderAudioControls();
+  els.nextBtn.classList.add('show');
+}
+
+/* ===================== 問題出題 ===================== */
+function newQuestion() {
+  const q = currentMode.newQuestion();
+  currentQuestion = q;
+
+  els.promptLabel.textContent = q.promptLabel;
+  els.prompt.innerHTML = q.promptHTML;
+  els.promptSub.textContent = q.promptSub || "";
+
+  rebuildAnswerUI();
+}
+
+els.nextBtn.addEventListener('click', newQuestion);
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && answered) {
+    e.preventDefault();
+    newQuestion();
+  }
+});
+
+/* ===================== 初期化 ===================== */
+buildCategoryTabs();
+buildModeTabs();
+els.modeTitle.textContent = currentMode.title;
+els.settings.innerHTML = "";
+currentMode.buildSettings(els.settings);
+updateStats();
+newQuestion();
+</script>
+
+</body>
+</html>
