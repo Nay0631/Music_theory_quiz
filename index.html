@@ -1048,6 +1048,103 @@ const modeInversion = {
   },
 };
 
+const modeTensionEar = {
+  id: "tension_ear",
+  title: "テンションの耳判定",
+  score: 0, streak: 0,
+  enableAudio: true,
+  CHORD_TENSIONS: {
+    maj7: [["9th", "9", 2], ["#11th", "#11", 6], ["13th", "13", 9]],
+    m7:   [["9th", "9", 2], ["11th", "11", 5], ["13th", "13", 9]],
+    "7":  [["9th", "9", 2], ["♭9th", "b9", 1], ["#9th", "#9", 3],
+           ["11th", "11", 5], ["#11th", "#11", 6], ["13th", "13", 9], ["♭13th", "b13", 8]],
+  },
+  ALL_TENSION_LABELS: ["9th", "♭9th", "#9th", "11th", "#11th", "13th", "♭13th"],
+  enabledChordCtx: new Set(["maj7", "m7", "7"]),
+  enabledTensions: new Set(["9", "b9", "#9", "11", "#11", "13", "b13"]),
+  buildSettings(container) {
+    const ctxLabels = { maj7: "maj7上", m7: "m7上", "7": "7(ドミナント)上" };
+    Object.keys(ctxLabels).forEach(k => addCheckbox(container, this.enabledChordCtx, k, ctxLabels[k]));
+    addDivider(container);
+    ["9", "b9", "#9", "11", "#11", "13", "b13"].forEach(t => addCheckbox(container, this.enabledTensions, t, t));
+  },
+  newQuestion() {
+    let ctxKey, pool;
+    let guard = 0;
+    do {
+      ctxKey = pickFromSet(this.enabledChordCtx);
+      pool = this.CHORD_TENSIONS[ctxKey].filter(t => this.enabledTensions.has(t[1]));
+      guard++;
+    } while (pool.length === 0 && guard < 50);
+    if (pool.length === 0) pool = this.CHORD_TENSIONS[ctxKey];
+
+    const rootIdx = randInt(12);
+    const tension = pool[randInt(pool.length)];
+    const [label, abbr, semi] = tension;
+    const baseNotes = semisForSuffix(ctxKey).map(s => NOTES[(rootIdx + s) % 12]);
+    const tensionNote = NOTES[(rootIdx + semi) % 12];
+    const correctValue = label;
+
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let dguard = 0;
+    while (decoyDisplay.length < 4 && dguard < 200) {
+      dguard++;
+      const dLabel = this.ALL_TENSION_LABELS[randInt(this.ALL_TENSION_LABELS.length)];
+      if (!decoySet.has(dLabel)) { decoySet.add(dLabel); decoyDisplay.push(dLabel); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "鳴っているテンションを聴き取ってください",
+      promptHTML: `🎧`,
+      promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+      audioNotes: baseNotes.concat([tensionNote]),
+    };
+  },
+};
+
+const modeBasslineEar = {
+  id: "bassline_ear",
+  title: "ベースライン聴き取り",
+  score: 0, streak: 0,
+  enableAudio: true,
+  enabledTypes: new Set(CHORD_TYPES.map((_, i) => i)),
+  buildSettings(container) {
+    CHORD_TYPES.forEach((ct, i) => addCheckbox(container, this.enabledTypes, i, "X" + ct.suffix));
+  },
+  newQuestion() {
+    const rootIdx = randInt(12);
+    const typeIdx = pickFromSet(this.enabledTypes);
+    const ct = CHORD_TYPES[typeIdx];
+    const invNames = ["基本形", "第一転回形", "第二転回形", "第三転回形"];
+    const invIdx = randInt(ct.semis.length);
+    const bassSemi = ct.semis[invIdx];
+    const bassNote = NOTES[(rootIdx + bassSemi) % 12];
+    const upperNotes = ct.semis.map(s => NOTES[(rootIdx + s) % 12]);
+    const correctValue = invNames[invIdx];
+
+    const decoySet = new Set([correctValue]);
+    const decoyDisplay = [correctValue];
+    let guard = 0;
+    while (decoyDisplay.length < 4 && guard < 200) {
+      guard++;
+      const dName = invNames[randInt(invNames.length)];
+      if (!decoySet.has(dName)) { decoySet.add(dName); decoyDisplay.push(dName); }
+    }
+
+    return {
+      kind: "choice",
+      promptLabel: "ベース音に注目して、転回形を聴き取ってください",
+      promptHTML: `🎧`,
+      promptSub: "",
+      choices: decoyDisplay, correctValue, wide: true,
+      audioBass: bassNote, audioUpper: upperNotes,
+    };
+  },
+};
+
 const modeTranspose = {
   id: "transpose",
   title: "移調クイズ",
@@ -1112,6 +1209,10 @@ const modeChordProgEar = {
     { name: "I-IV-V", chords: [[0, ""], [5, ""], [7, ""]] },
     { name: "I-V-vi-IV", chords: [[0, ""], [7, ""], [9, "m"], [5, ""]] },
     { name: "vi-IV-I-V", chords: [[9, "m"], [5, ""], [0, ""], [7, ""]] },
+    { name: "王道進行 (IV-V-IIIm-VIm)", chords: [[5, ""], [7, ""], [4, "m"], [9, "m"]] },
+    { name: "小室進行 (VIm-IV-V-I)", chords: [[9, "m"], [5, ""], [7, ""], [0, ""]] },
+    { name: "カノン進行 (I-V-VIm-IIIm-IV-I-IV-V)", chords: [[0, ""], [7, ""], [9, "m"], [4, "m"], [5, ""], [0, ""], [5, ""], [7, ""]] },
+    { name: "丸サ進行 (IVM7-III7-VIm7-I7)", chords: [[5, "maj7"], [4, "7"], [9, "m7"], [0, "7"]] },
   ],
   enabledProgressions: null,
   buildSettings(container) {
@@ -1223,9 +1324,9 @@ const modeMajorMinorEar = {
 
 const CATEGORIES = [
   { key: "interval", label: "音程", modes: [modeDegreeSemitone, modeIntervalNote, modeNoteInterval, modeEarInterval] },
-  { key: "chord", label: "コード", modes: [modeChordFormula, modeChordNotes, modeChordEar, modeInversion, modeMajorMinorEar] },
+  { key: "chord", label: "コード", modes: [modeChordFormula, modeChordNotes, modeChordEar, modeInversion, modeMajorMinorEar, modeBasslineEar] },
   { key: "scale", label: "スケール", modes: [modeScaleFormula, modeScaleNotes] },
-  { key: "key_prog", label: "キー・進行", modes: [modeTensionNote, modeDiatonicHarmonize, modeRelativeKey, modeTranspose, modeChordProgEar, modeCadenceEar] },
+  { key: "key_prog", label: "キー・進行", modes: [modeTensionNote, modeTensionEar, modeDiatonicHarmonize, modeRelativeKey, modeTranspose, modeChordProgEar, modeCadenceEar] },
 ];
 const MODES = CATEGORIES.flatMap(c => c.modes);
 let currentCategory = CATEGORIES[0];
@@ -1317,6 +1418,11 @@ function playProgression(chordsArr, gapMs) {
   chordsArr.forEach((notes, i) => setTimeout(() => playChordNotes(notes), i * gap));
 }
 
+function playVoicing(bassNote, upperNotes) {
+  playNote(bassNote, 3);
+  upperNotes.forEach(n => playNote(n, 4));
+}
+
 function renderAudioControls() {
   els.audioControls.innerHTML = "";
   if (!currentMode.enableAudio || !currentQuestion) return;
@@ -1341,6 +1447,15 @@ function renderAudioControls() {
       targetOnlyBtn.addEventListener('click', () => playNote(currentQuestion.pianoTarget, 4));
       els.audioControls.appendChild(targetOnlyBtn);
     }
+    return;
+  }
+
+  if (currentQuestion.audioBass) {
+    const playBtn = document.createElement('button');
+    playBtn.className = 'audio-btn';
+    playBtn.textContent = '🔊 コードを再生(ベース強調)';
+    playBtn.addEventListener('click', () => playVoicing(currentQuestion.audioBass, currentQuestion.audioUpper));
+    els.audioControls.appendChild(playBtn);
     return;
   }
 
